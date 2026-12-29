@@ -31,7 +31,7 @@ button.on{background:#ffd98a;color:#231203}
 #help{position:fixed;right:14px;bottom:14px;z-index:20;padding:12px 16px;font-size:13px;line-height:1.65;color:#ffedbe;max-width:250px}
 #help b{color:#ffd98a}
 #help button{position:absolute;top:6px;right:8px;padding:2px 9px;font-size:12px}
-@media(max-width:640px){#help{display:none}#hud{font-size:11.5px;padding:8px 10px}#bar{max-width:calc(100vw - 150px)}button{padding:8px 12px;font-size:13px}#ui{padding:16px 18px calc(16px + env(safe-area-inset-bottom))}#info{bottom:118px;font-size:14px}}
+@media(max-width:640px){#help{display:block;right:10px;bottom:158px;max-width:196px;font-size:11.5px;padding:9px 12px;line-height:1.55}#hud{font-size:11.5px;padding:8px 10px}#bar{max-width:calc(100vw - 150px)}button{padding:8px 12px;font-size:13px}#ui{padding:16px 18px calc(16px + env(safe-area-inset-bottom))}#info{bottom:118px;font-size:14px}}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script></head>
 <body>
@@ -93,7 +93,7 @@ const stoneTex=canvasTex(256,(g,n)=>{g.fillStyle='#5d4a38';g.fillRect(0,0,n,n);
 stoneTex.repeat.set(4,1);
 
 // sea
-const sea=new THREE.Mesh(new THREE.CircleGeometry(95,64),new THREE.MeshStandardMaterial({color:0x14425e,roughness:.28,metalness:.35,transparent:true,opacity:.94}));
+const sea=new THREE.Mesh(new THREE.CircleGeometry(95,64),new THREE.MeshStandardMaterial({color:0x123a52,roughness:.6,metalness:.08,transparent:true,opacity:.94}));
 sea.rotation.x=-Math.PI/2;sea.position.y=-1.55;scene.add(sea);
 const foam=new THREE.Mesh(new THREE.RingGeometry(8.9,9.7,72),new THREE.MeshBasicMaterial({color:0xbfe8e2,transparent:true,opacity:.35,side:THREE.DoubleSide}));
 foam.rotation.x=-Math.PI/2;foam.position.y=-1.48;scene.add(foam);
@@ -123,9 +123,9 @@ const cloudTex=canvasTex(256,(g,n)=>{for(let i=0;i<26;i++){const x=40+Math.rando
  const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,214,190,.55)');gr.addColorStop(1,'rgba(255,214,190,0)');
  g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}});
 const clouds=[];
-for(let i=0;i<9;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:.8,depthWrite:false}));
- s.position.set(-44+i*11,10+((i*7)%8),-38-((i*5)%14));
- s.scale.set(22,7,1);scene.add(s);clouds.push(s);}
+for(let i=0;i<9;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:.5,depthWrite:false}));
+ s.position.set(-44+i*11,13+((i*7)%8),-42-((i*5)%14));
+ s.scale.set(18,5.5,1);scene.add(s);clouds.push(s);}
 
 // palms + frangipani-ish trees around rim
 function palm(x,z,h,lean){const g=new THREE.Group();
@@ -289,6 +289,7 @@ function walkStep(dt){if(!walking)return;const sp=3.4*dt;
  bob+=(f||st)?dt*9:0;cam.position.y=2.05+Math.sin(bob)*.045;
  cam.rotation.order='YXZ';cam.rotation.y=yaw;cam.rotation.x=pitch;}
 
+if(q.get('demo')==='1'){lit.add('garuda');rings.garuda.children[0].material.color.set(0x2ee6c8);rings.garuda.children[1].material.color.set(0x2ee6c8);dots[0].classList.add('lit');document.getElementById('quest').textContent='Light 1/4 guardian rings';showInfo('borobudur');}
 window.__ready=true;
 window.__setT=t=>{pose(t);animate(t,0);renderer.render(scene,cam);};
 function animate(t,dt){models.keris.rotation.y=t*.7;

@@ -1,0 +1,317 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nusantara Dawn — Interactive 3D Diorama</title>
+<meta name="description" content="Walk inside a dawn-lit 3D diorama of Indonesia's guardians: Garuda, Borobudur & gamelan, wayang kulit, and the keris.">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0a1128;font-family:Georgia,'Times New Roman',serif;color:#fff}
+canvas{display:block}
+#loader{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(120% 90% at 50% 110%,#7a2e12 0%,#2a1430 45%,#0a1128 100%);transition:opacity .7s}
+#loader.done{opacity:0;pointer-events:none}
+#loader .sun{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle at 50% 45%,#fff3c4,#ffb347 55%,#ff7b2e 100%);box-shadow:0 0 60px 18px #ff9a3c66;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 80px 26px #ff9a3c88}}
+#loader h1{margin:0;font-size:clamp(26px,6vw,44px);letter-spacing:.14em;font-weight:400}
+#loader p{margin:0;opacity:.85;font-style:italic}
+#track{width:min(320px,72vw);height:6px;border-radius:99px;background:#ffffff2b;overflow:hidden}
+#fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#ffd98a,#ff8c42);transition:width .3s}
+.glass{background:#0d1533b8;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #ffd98a55;border-radius:16px;box-shadow:0 8px 30px #0007}
+#bar{position:fixed;top:14px;left:14px;z-index:20;display:flex;gap:8px;flex-wrap:wrap;max-width:calc(100vw - 190px)}
+button{pointer-events:auto;background:#0d1533c9;backdrop-filter:blur(8px);color:#ffd98a;border:1px solid #ffd98a77;border-radius:999px;padding:9px 16px;cursor:pointer;font:600 14px Georgia,serif;transition:.2s}
+button:hover{background:#ffd98a;color:#231203;transform:translateY(-1px)}
+button.on{background:#ffd98a;color:#231203}
+#hud{position:fixed;top:14px;right:14px;z-index:20;padding:10px 14px;text-align:right;font-size:13px;line-height:1.5}
+#hud b{color:#ffd98a;letter-spacing:.06em}
+#dots{display:flex;gap:6px;justify-content:flex-end;margin-top:4px}
+.dot{width:12px;height:12px;border-radius:50%;border:2px solid #ffd98a;background:transparent;transition:.4s}
+.dot.lit{background:#2ee6c8;border-color:#2ee6c8;box-shadow:0 0 12px #2ee6c8}
+#ui{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:20px 28px calc(20px + env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(transparent,#05081acc 78%)}
+#title{font-size:clamp(30px,6.5vw,58px);letter-spacing:.1em;line-height:1.02;background:linear-gradient(180deg,#fff6d8,#ffd98a 55%,#ff9a3c);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 3px 10px #000a)}
+#cap{display:inline-block;margin-top:10px;padding:7px 14px;border-radius:999px;background:#0d1533a8;border:1px solid #ffd98a44;font-size:clamp(13px,2.6vw,17px);font-style:italic;color:#ffedbe}
+#info{position:fixed;left:50%;bottom:132px;transform:translateX(-50%) translateY(8px);z-index:15;max-width:min(540px,92vw);padding:14px 20px;font-size:15.5px;line-height:1.55;text-align:center;color:#ffe9b0;opacity:0;pointer-events:none;transition:.35s}
+#info.show{opacity:1;transform:translateX(-50%)}
+#info b{color:#ffd98a;letter-spacing:.05em}
+#help{position:fixed;right:14px;bottom:14px;z-index:20;padding:12px 16px;font-size:13px;line-height:1.65;color:#ffedbe;max-width:250px}
+#help b{color:#ffd98a}
+#help button{position:absolute;top:6px;right:8px;padding:2px 9px;font-size:12px}
+@media(max-width:640px){#help{display:none}#hud{font-size:11.5px;padding:8px 10px}#bar{max-width:calc(100vw - 150px)}button{padding:8px 12px;font-size:13px}#ui{padding:16px 18px calc(16px + env(safe-area-inset-bottom))}#info{bottom:118px;font-size:14px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script></head>
+<body>
+<div id="loader"><div class="sun"></div><h1>NUSANTARA DAWN</h1><p>Raising the sun over the archipelago…</p><div id="track"><div id="fill"></div></div><p id="loadmsg">Loading guardians</p></div>
+<div id="bar"><button id="tour">▶ Guided tour</button><button id="sound">🔔 Gamelan: off</button><button id="walk">🚶 Walk inside</button><button id="fwd" style="display:none">▲ Forward</button></div>
+<div id="hud" class="glass"><b>QUEST</b><br><span id="quest">Light 0/4 guardian rings</span><div id="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span></div></div>
+<div id="info" class="glass"></div>
+<div id="help" class="glass"><button id="helpclose">✕</button><b>How to play</b><br>🖱 Drag to orbit · scroll to zoom<br>👆 Click a guardian for its story<br>🚶 Walk inside: WASD / arrows + drag to look<br>⭕ Step into each glowing ring to light it</div>
+<div id="ui"><div id="title">NUSANTARA DAWN</div><br><span id="cap">An interactive 3D diorama of Indonesia's guardians</span></div>
+<script type="module">
+import * as THREE from 'three';import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const q=new URLSearchParams(location.search),T=parseFloat(q.get('t')||'-1'),SHOT=T>=0;
+const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<640?1.6:2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.outputColorSpace=THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene=new THREE.Scene();scene.fog=new THREE.Fog(0x2a1e3f,26,72);
+const cam=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,240);cam.position.set(0,5.4,17.5);
+const ctl=new OrbitControls(cam,renderer.domElement);ctl.target.set(0,1.7,0);ctl.enableDamping=true;ctl.dampingFactor=.06;
+ctl.maxPolarAngle=1.52;ctl.minDistance=4;ctl.maxDistance=34;ctl.autoRotate=!SHOT;ctl.autoRotateSpeed=.35;
+addEventListener('pointerdown',()=>ctl.autoRotate=false,{once:true});
+
+// dawn sky with sun glow + fading stars
+const sky=new THREE.Mesh(new THREE.SphereGeometry(110,40,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,
+vertexShader:'varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+fragmentShader:`varying vec3 v;float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+void main(){vec3 d=normalize(v);float h=d.y*.5+.5;
+vec3 c=mix(vec3(.98,.45,.16),vec3(.45,.16,.38),smoothstep(.46,.60,h));
+c=mix(c,vec3(.03,.07,.24),smoothstep(.58,.85,h));
+c=mix(vec3(.10,.10,.26),c,smoothstep(.18,.46,h));
+vec3 sunDir=normalize(vec3(-.48,.16,-.86));float s=max(dot(d,sunDir),0.);
+c+=vec3(1.,.55,.22)*pow(s,26.)*.34+vec3(1.,.78,.45)*pow(s,320.)*.9;
+float st=step(.9985,hash(floor(d*220.)))*smoothstep(.62,.9,h);c+=vec3(st*.8);
+gl_FragColor=vec4(c,1.);}`}));scene.add(sky);
+
+scene.add(new THREE.HemisphereLight(0xffdfae,0x1d2c52,.95));
+const sun=new THREE.DirectionalLight(0xffa95e,2.7);sun.position.set(-14,9,-18);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;sun.shadow.bias=-.0004;scene.add(sun);
+const rim=new THREE.DirectionalLight(0x3fd8c2,.85);rim.position.set(10,6,10);scene.add(rim);
+const warm=new THREE.PointLight(0xffc766,55,17,1.8);warm.position.set(0,3.4,5);scene.add(warm);
+
+// procedural canvas textures
+function canvasTex(n,draw){const c=document.createElement('canvas');c.width=c.height=n;draw(c.getContext('2d'),n);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;}
+const grassTex=canvasTex(256,(g,n)=>{g.fillStyle='#2c5a34';g.fillRect(0,0,n,n);
+ for(let i=0;i<5200;i++){g.fillStyle=['#35703f','#244e2c','#3f8148','#2e6338'][i%4];g.fillRect(Math.random()*n,Math.random()*n,2,3);}});
+grassTex.repeat.set(7,7);
+const plazaTex=canvasTex(512,(g,n)=>{g.fillStyle='#7a5c3d';g.fillRect(0,0,n,n);
+ for(let i=0;i<2600;i++){g.fillStyle=i%2?'#84664a':'#6e5236';g.fillRect(Math.random()*n,Math.random()*n,3,3);}
+ g.strokeStyle='#c9a35f';g.lineWidth=3;const s=n/6; // kawung batik circles
+ for(let y=0;y<6;y++)for(let x=0;x<6;x++){const cx=x*s+s/2,cy=y*s+s/2;
+  for(const[dx,dy]of[[0,-1],[0,1],[-1,0],[1,0]]){g.beginPath();g.ellipse(cx+dx*s*.24,cy+dy*s*.24,s*.17,s*.24,dx?Math.PI/2:0,0,7);g.stroke();}
+  g.beginPath();g.arc(cx,cy,4,0,7);g.fillStyle='#ffd98a';g.fill();}});
+plazaTex.repeat.set(3,3);
+const stoneTex=canvasTex(256,(g,n)=>{g.fillStyle='#5d4a38';g.fillRect(0,0,n,n);
+ for(let y=0;y<4;y++)for(let x=0;x<4;x++){g.fillStyle=['#66523e','#54422f','#6d5844'][(x+y)%3];
+  g.fillRect(x*64+2,y*64+2,60,60);}for(let i=0;i<1500;i++){g.fillStyle='#0003';g.fillRect(Math.random()*n,Math.random()*n,2,2);}});
+stoneTex.repeat.set(4,1);
+
+// sea
+const sea=new THREE.Mesh(new THREE.CircleGeometry(95,64),new THREE.MeshStandardMaterial({color:0x14425e,roughness:.28,metalness:.35,transparent:true,opacity:.94}));
+sea.rotation.x=-Math.PI/2;sea.position.y=-1.55;scene.add(sea);
+const foam=new THREE.Mesh(new THREE.RingGeometry(8.9,9.7,72),new THREE.MeshBasicMaterial({color:0xbfe8e2,transparent:true,opacity:.35,side:THREE.DoubleSide}));
+foam.rotation.x=-Math.PI/2;foam.position.y=-1.48;scene.add(foam);
+
+// island: grass top, stone cliff, batik plaza
+const island=new THREE.Mesh(new THREE.CylinderGeometry(8.8,6.4,2.1,72),new THREE.MeshStandardMaterial({map:stoneTex,roughness:1}));
+island.position.y=-1.05;island.receiveShadow=true;scene.add(island);
+const grass=new THREE.Mesh(new THREE.CylinderGeometry(8.85,8.8,.28,72),new THREE.MeshStandardMaterial({map:grassTex,color:0xa8bfa0,roughness:1}));
+grass.position.y=.02;grass.receiveShadow=true;scene.add(grass);
+const plaza=new THREE.Mesh(new THREE.CylinderGeometry(6.1,6.35,.3,72),new THREE.MeshStandardMaterial({map:plazaTex,roughness:.85}));
+plaza.position.y=.18;plaza.receiveShadow=true;scene.add(plaza);
+const trim=new THREE.Mesh(new THREE.TorusGeometry(6.22,.07,10,90),new THREE.MeshStandardMaterial({color:0xd9a94f,roughness:.35,metalness:.75}));
+trim.rotation.x=Math.PI/2;trim.position.y=.34;scene.add(trim);
+
+// candi bentar split gate (front)
+const gateMat=new THREE.MeshStandardMaterial({map:stoneTex,color:0xe6cda6,roughness:.95,emissive:0x33220f});
+for(const sx of[-1,1])for(let i=0;i<4;i++){const w=.78-i*.13;
+ const b=new THREE.Mesh(new THREE.BoxGeometry(w,.46,.62),gateMat);
+ b.position.set(sx*(.86+i*.04),.5+i*.44,7.55);b.castShadow=b.receiveShadow=true;scene.add(b);}
+
+// mountains + clouds backdrop
+for(let i=0;i<7;i++){const a=Math.PI*(.95+i*.18),r=66+((i*13)%19);
+ const m=new THREE.Mesh(new THREE.ConeGeometry(15+((i*7)%9),10+((i*5)%7),6),
+  new THREE.MeshBasicMaterial({color:0x2e2a55}));
+ m.position.set(Math.cos(a)*r,1.2,Math.sin(a)*r);m.rotation.y=i;scene.add(m);}
+const cloudTex=canvasTex(256,(g,n)=>{for(let i=0;i<26;i++){const x=40+Math.random()*(n-80),y=90+Math.random()*70,r=24+Math.random()*42;
+ const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(255,214,190,.55)');gr.addColorStop(1,'rgba(255,214,190,0)');
+ g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}});
+const clouds=[];
+for(let i=0;i<9;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:cloudTex,transparent:true,opacity:.8,depthWrite:false}));
+ s.position.set(-44+i*11,10+((i*7)%8),-38-((i*5)%14));
+ s.scale.set(22,7,1);scene.add(s);clouds.push(s);}
+
+// palms + frangipani-ish trees around rim
+function palm(x,z,h,lean){const g=new THREE.Group();
+ const trunkMat=new THREE.MeshStandardMaterial({color:0x6b4a2f,roughness:1});
+ let px=0,py=0;for(let i=0;i<5;i++){const seg=new THREE.Mesh(new THREE.CylinderGeometry(.09-i*.008,.11-i*.008,h/5,7),trunkMat);
+  px+=lean*i*.06;seg.position.set(px,py+h/10,0);seg.rotation.z=-lean*.16;seg.castShadow=true;g.add(seg);py+=h/5;}
+ const leafMat=new THREE.MeshStandardMaterial({color:0x256b3c,roughness:.9,side:THREE.DoubleSide});
+ for(let i=0;i<8;i++){const f=new THREE.Mesh(new THREE.ConeGeometry(.085,2.3,5),leafMat);
+  const a=i/8*Math.PI*2;f.position.set(px+Math.cos(a)*.85,py+.28,Math.sin(a)*.85);
+  f.rotation.set(Math.sin(a)*1.15,0,-Math.cos(a)*1.15);f.scale.z=.16;f.castShadow=true;g.add(f);}
+ g.position.set(x,.16,z);scene.add(g);}
+palm(-7.4,-2.6,3.6,.7);palm(7.5,-2.2,3.9,-.7);palm(-6.6,4.4,3.1,.5);palm(6.7,4.6,3.3,-.5);palm(-3.4,-7.3,3.4,.4);palm(3.6,-7.2,3.7,-.4);
+const bushMat=new THREE.MeshStandardMaterial({color:0x2a6b3a,roughness:1,flatShading:true});
+for(let i=0;i<16;i++){const a=i/16*Math.PI*2+.2;if(Math.abs(Math.sin(a))<.18&&Math.cos(a)>0)continue;
+ const b=new THREE.Mesh(new THREE.IcosahedronGeometry(.26+((i*7)%10)/46,1),bushMat);
+ b.position.set(Math.cos(a)*7.7,.34,Math.sin(a)*7.7);b.scale.y=.62;b.castShadow=true;scene.add(b);}
+
+// torches with flickering flames
+const flames=[];
+const flameTex=canvasTex(128,(g,n)=>{const gr=g.createRadialGradient(64,72,2,64,68,40);
+ gr.addColorStop(0,'rgba(255,246,200,1)');gr.addColorStop(.4,'rgba(255,160,60,.85)');gr.addColorStop(1,'rgba(255,90,20,0)');
+ g.fillStyle=gr;g.beginPath();g.ellipse(64,66,25,42,0,0,7);g.fill();});
+for(const[x,z]of[[-3.5,5.1],[3.5,5.1],[-5.9,-.6],[5.9,-.6]]){
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,1.5,8),new THREE.MeshStandardMaterial({color:0x4a3520,roughness:1}));
+ pole.position.set(x,1.05,z);pole.castShadow=true;scene.add(pole);
+ const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.24,.1,.2,10),new THREE.MeshStandardMaterial({color:0x8a6a35,metalness:.6,roughness:.4}));
+ bowl.position.set(x,1.86,z);scene.add(bowl);
+ const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+ fl.position.set(x,2.25,z);fl.scale.set(.62,1.0,1);scene.add(fl);flames.push(fl);
+ const pl=new THREE.PointLight(0xff9a3c,9,6.5,1.9);pl.position.set(x,2.3,z);scene.add(pl);flames.push(pl);}
+
+// fireflies + birds
+const fp=new Float32Array(900);for(let i=0;i<300;i++){fp[i*3]=(Math.random()-.5)*19;fp[i*3+1]=Math.random()*5.4+.5;fp[i*3+2]=(Math.random()-.5)*19;}
+const fg=new THREE.BufferGeometry();fg.setAttribute('position',new THREE.BufferAttribute(fp,3));
+const flies=new THREE.Points(fg,new THREE.PointsMaterial({color:0xffd98a,size:.075,transparent:true,opacity:.9,depthWrite:false}));scene.add(flies);
+const birds=new THREE.Group();
+for(let i=0;i<7;i++){const bg=new THREE.BufferGeometry().setFromPoints(
+ [new THREE.Vector3(-.42,.16,0),new THREE.Vector3(0,0,0),new THREE.Vector3(.42,.16,0)]);
+ const b=new THREE.Line(bg,new THREE.LineBasicMaterial({color:0x141c38}));b.position.set(i*1.5-4,(i%3)*.5,-i*.8);birds.add(b);}
+birds.position.set(-24,11,-26);scene.add(birds);
+
+// guardians
+const manager=new THREE.LoadingManager();
+manager.onProgress=(u,l,t)=>{document.getElementById('fill').style.width=(l/t*100)+'%';
+ document.getElementById('loadmsg').textContent=`Loading guardians ${l}/${t}`;};
+const loader=new GLTFLoader(manager),models={};
+async function load(name,file,h,x,z,ry,tint=[1,1,1]){
+ const g=await loader.loadAsync('assets/'+file),o=g.scene;
+ const box=new THREE.Box3().setFromObject(o),size=box.getSize(new THREE.Vector3()),c=box.getCenter(new THREE.Vector3());
+ const s=h/size.y;o.scale.setScalar(s);o.position.set(x-c.x*s,.33-box.min.y*s,z-c.z*s);o.rotation.y=ry;
+ o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;
+  if(m.material){m.material.side=THREE.DoubleSide;m.material.vertexColors=true;
+   m.material.color=new THREE.Color(tint[0],tint[1],tint[2]);m.material.roughness=.58;m.material.metalness=.06;}}});
+ scene.add(o);models[name]=o;return o;}
+function pedestal(x,z,r,h){const p=new THREE.Mesh(new THREE.CylinderGeometry(r,r*1.18,h,28),
+ new THREE.MeshStandardMaterial({map:stoneTex,color:0xcbb28c,roughness:.9}));
+ p.position.set(x,.33+h/2,z);p.castShadow=p.receiveShadow=true;scene.add(p);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(r*1.02,.035,8,44),
+  new THREE.MeshStandardMaterial({color:0xd9a94f,metalness:.8,roughness:.3}));
+ ring.rotation.x=Math.PI/2;ring.position.set(x,.33+h,z);scene.add(ring);return h;}
+pedestal(-4.3,1.1,1.35,.5);pedestal(4.3,1.0,1.25,.5);
+await load('borobudur','03-borobudur-gamelan-colored-web.glb',4.7,0,-2.5,0,[.96,.98,1.06]);
+await load('garuda','01-garuda-bot-colored-web.glb',4.15,-4.3,1.1,.45,[1.1,.9,.68]);models.garuda.position.y+=.5;
+await load('wayang','02-wayang-kulit-colored-web.glb',4.05,4.3,1.0,-.45,[1.02,.84,.72]);models.wayang.position.y+=.5;
+pedestal(0,3.15,.95,.72);
+await load('keris','04-keris-colored-web.glb',3.15,0,3.15,0,[1.08,.96,.8]);models.keris.position.y+=.72;
+document.getElementById('loader').classList.add('done');
+
+// tour keyframes
+const K=[[0,[0,5.4,17.5],[0,1.7,0],'An interactive 3D diorama of Indonesia’s guardians'],
+[7,[-8,3.4,9.5],[-4.3,2.4,1.1],'Garuda — the golden guardian, AI-sculpted in Meshy'],
+[15,[0,3.6,9],[0,2.4,-2.5],'Borobudur & gamelan — the temple heart of the island'],
+[23,[8,3.4,9.5],[4.3,2.3,1.0],'Wayang kulit — shadow-puppet theatre, reborn in 3D'],
+[31,[3.8,2.4,10],[0,1.9,3.15],'Keris — the wavy sacred blade on its pedestal'],
+[39,[10,7.5,13],[0,1.4,0],'Drag to orbit · Click a guardian · Toggle the gamelan'],
+[45,[0,5.4,17.5],[0,1.7,0],'Nusantara Dawn — built with Meshy AI 3D']];
+const cap=document.getElementById('cap');
+function pose(t){t=((t%45)+45)%45;let i=0;while(i<K.length-2&&t>K[i+1][0])i++;
+ const a=K[i],b=K[i+1],u=THREE.MathUtils.smoothstep((t-a[0])/(b[0]-a[0]),0,1);
+ cam.position.fromArray(a[1]).lerp(new THREE.Vector3().fromArray(b[1]),u);
+ ctl.target.fromArray(a[2]).lerp(new THREE.Vector3().fromArray(b[2]),u);cap.textContent=(u<.5?a:b)[3];}
+let touring=SHOT,t0=performance.now();
+const tourBtn=document.getElementById('tour');
+tourBtn.onclick=()=>{touring=!touring;ctl.autoRotate=false;t0=performance.now();
+ tourBtn.textContent=touring?'⏸ Guided tour':'▶ Guided tour';tourBtn.classList.toggle('on',touring);};
+document.getElementById('helpclose').onclick=()=>document.getElementById('help').style.display='none';
+
+// stories + quest rings
+const STORY={garuda:'<b>GARUDA</b><br>The golden guardian of the archipelago, wings spread over the dawn plaza.',
+borobudur:'<b>BOROBUDUR &amp; GAMELAN</b><br>The temple heart of the island — toggle the gamelan sound to hear it ring.',
+wayang:'<b>WAYANG KULIT</b><br>Shadow-puppet theatre of Java, reborn as a 3D guardian of the dawn.',
+keris:'<b>KERIS</b><br>The wavy sacred blade, turning slowly on its pedestal in the foreground.'};
+const info=document.getElementById('info');let infoTimer=null;
+function showInfo(k){if(!STORY[k])return;info.innerHTML=STORY[k];info.classList.add('show');
+ clearTimeout(infoTimer);infoTimer=setTimeout(()=>info.classList.remove('show'),5200);}
+const rings={},lit=new Set(),dots=[...document.querySelectorAll('.dot')];
+for(const[k,x,z]of[['garuda',-4.3,2.9],['borobudur',0,-.2],['wayang',4.3,2.8],['keris',0,4.9]]){
+ const grp=new THREE.Group();
+ const r=new THREE.Mesh(new THREE.TorusGeometry(.78,.05,10,48),new THREE.MeshBasicMaterial({color:0xffd98a}));
+ r.rotation.x=Math.PI/2;grp.add(r);
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(.78,40),
+  new THREE.MeshBasicMaterial({color:0xffd98a,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));
+ disc.rotation.x=-Math.PI/2;disc.position.y=-.02;grp.add(disc);
+ grp.position.set(x,.42,z);scene.add(grp);rings[k]=grp;}
+function checkQuest(){const p=walking?cam.position:ctl.target;
+ for(const k in rings){if(!lit.has(k)&&Math.hypot(p.x-rings[k].position.x,p.z-rings[k].position.z)<1.35){
+  lit.add(k);rings[k].children[0].material.color.set(0x2ee6c8);rings[k].children[1].material.color.set(0x2ee6c8);
+  dots[lit.size-1].classList.add('lit');showInfo(k);chime();
+  document.getElementById('quest').textContent=lit.size>=4?'Quest complete — all 4 guardians lit! 🏆':`Light ${lit.size}/4 guardian rings`;}}}
+const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();let downAt=0;
+renderer.domElement.addEventListener('pointerdown',()=>downAt=performance.now());
+renderer.domElement.addEventListener('click',e=>{if(performance.now()-downAt>260)return;
+ mouse.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(mouse,cam);
+ const hit=ray.intersectObjects(Object.values(models),true)[0];if(!hit)return;
+ let o=hit.object;while(o.parent&&!Object.values(models).includes(o))o=o.parent;
+ const k=Object.keys(models).find(n=>models[n]===o);if(k)showInfo(k);
+ if(!walking){const p=new THREE.Vector3();hit.object.getWorldPosition(p);ctl.target.copy(p);}
+ touring=false;tourBtn.textContent='▶ Guided tour';tourBtn.classList.remove('on');});
+
+// gamelan synth: metallophone + gong + soft kendang pulse
+let actx=null,soundOn=false,timer=null;
+function note(f,t,d=.95,vol=.2){const o=actx.createOscillator(),o2=actx.createOscillator(),g=actx.createGain(),g2=actx.createGain();
+ o.frequency.value=f;o2.frequency.value=f*2.76;g2.gain.value=.22;
+ o.connect(g);o2.connect(g2);g2.connect(g);g.connect(actx.destination);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);
+ g.gain.exponentialRampToValueAtTime(.0001,t+d);o.start(t);o2.start(t);o.stop(t+d);o2.stop(t+d);}
+function chime(){if(!soundOn||!actx)return;note(1046.5,actx.currentTime,1.4,.16);note(1568,actx.currentTime+.09,1.2,.1);}
+const soundBtn=document.getElementById('sound');
+soundBtn.onclick=()=>{soundOn=!soundOn;soundBtn.textContent='🔔 Gamelan: '+(soundOn?'on':'off');
+ soundBtn.classList.toggle('on',soundOn);
+ if(soundOn){actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();
+  const scale=[261.6,293.7,329.6,392,440,523.3,587.3],pat=[0,2,4,3,5,4,2,1,0,2,4,6,5,4,3,2];let step=0;
+  timer=setInterval(()=>{const t=actx.currentTime;note(scale[pat[step%16]],t);
+   if(step%4===2)note(scale[pat[step%16]]/2,t,.5,.07);
+   if(step%16===0)note(98,t,3.2,.24);step++;},420);}
+ else clearInterval(timer);};
+
+// walk mode
+let walking=false,yaw=0,pitch=-.05,bob=0;const keys={};let fwdHeld=false;
+const walkBtn=document.getElementById('walk'),fwdBtn=document.getElementById('fwd');
+walkBtn.onclick=()=>{walking=!walking;touring=false;ctl.enabled=!walking;ctl.autoRotate=false;
+ walkBtn.textContent=walking?'🛰 Orbit view':'🚶 Walk inside';walkBtn.classList.toggle('on',walking);
+ fwdBtn.style.display=walking?'':'none';
+ if(walking){cam.position.set(-1.7,2.05,7.6);yaw=-.22;pitch=-.04;
+  cap.textContent='Walk inside — WASD / arrows to move, drag to look, step into the glowing rings';}
+ else{cam.position.set(0,5.4,17.5);ctl.target.set(0,1.7,0);}};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+fwdBtn.onpointerdown=()=>fwdHeld=true;fwdBtn.onpointerup=fwdBtn.onpointerleave=()=>fwdHeld=false;
+let dragging=false,lx=0,ly=0;
+renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;});
+addEventListener('pointerup',()=>dragging=false);
+addEventListener('pointermove',e=>{if(!walking||!dragging)return;
+ yaw-=(e.clientX-lx)*.004;pitch=Math.max(-.6,Math.min(.6,pitch-(e.clientY-ly)*.004));lx=e.clientX;ly=e.clientY;});
+function walkStep(dt){if(!walking)return;const sp=3.4*dt;
+ const f=(keys.w||keys.arrowup||fwdHeld?1:0)-(keys.s||keys.arrowdown?1:0);
+ const st=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+ cam.position.x+=(-Math.sin(yaw)*f+Math.cos(yaw)*st)*sp;
+ cam.position.z+=(-Math.cos(yaw)*f-Math.sin(yaw)*st)*sp;
+ const r=Math.hypot(cam.position.x,cam.position.z);if(r>8.1){cam.position.x*=8.1/r;cam.position.z*=8.1/r;}
+ bob+=(f||st)?dt*9:0;cam.position.y=2.05+Math.sin(bob)*.045;
+ cam.rotation.order='YXZ';cam.rotation.y=yaw;cam.rotation.x=pitch;}
+
+window.__ready=true;
+window.__setT=t=>{pose(t);animate(t,0);renderer.render(scene,cam);};
+function animate(t,dt){models.keris.rotation.y=t*.7;
+ models.garuda.position.y=.83+Math.sin(t*1.3)*.07;
+ models.wayang.rotation.y=-.45+Math.sin(t*.6)*.05;
+ flies.rotation.y=t*.03;flies.position.y=Math.sin(t*.8)*.18;
+ foam.scale.setScalar(1+Math.sin(t*1.1)*.02);foam.material.opacity=.26+Math.sin(t*1.1)*.1;
+ clouds.forEach((c,i)=>{c.position.x+=dt*(.14+i*.02);if(c.position.x>52)c.position.x=-52;});
+ birds.position.x=-26+((t*1.15)%58);birds.position.y=11+Math.sin(t*.9)*.7;
+ flames.forEach((f,i)=>{const s=1+Math.sin(t*11+i*2.4)*.14;
+  if(f.isSprite)f.scale.set(.62*s,1.02*(2-s)*.94,1);else f.intensity=9+Math.sin(t*13+i)*2.4;});
+ for(const k in rings){rings[k].children[0].rotation.z+=dt*.9;
+  const p=1+Math.sin(t*2.6+rings[k].position.x)*.05;rings[k].scale.set(p,1,p);}}
+let lastT=performance.now();
+function frame(now){requestAnimationFrame(frame);
+ const dt=Math.min(.05,(now-lastT)/1000);lastT=now;
+ walkStep(dt);checkQuest();
+ const t=SHOT?T:(now-t0)/1000;
+ if(touring&&!walking)pose(t);
+ animate(t,dt);
+ if(!walking)ctl.update();
+ renderer.render(scene,cam);}
+if(q.get('walk')==='1'){walkBtn.onclick();cam.position.set(-1.7,2.05,7.6);yaw=-.22;pitch=-.02;cam.rotation.order='YXZ';cam.rotation.y=yaw;cam.rotation.x=pitch;animate(3,0);renderer.render(scene,cam);}
+else if(SHOT){window.__setT(T);}else requestAnimationFrame(frame);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script></body></html>

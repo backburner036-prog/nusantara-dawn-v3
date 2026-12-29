@@ -1,2 +1,10 @@
-# nusantara-dawn-v3
-Nusantara Dawn — interactive 3D diorama of Indonesia's guardians (refreshed standalone edition)
+# Nusantara Dawn — Interactive 3D Diorama
+
+Walk inside a dawn-lit 3D diorama of Indonesia's guardians: Garuda, Borobudur & gamelan, wayang kulit, and the keris.
+
+- Drag to orbit, scroll to zoom, click a guardian for its story
+- Walk inside mode: WASD / arrows + drag to look
+- Quest: step into all 4 glowing guardian rings
+- Toggle the synthesized gamelan sound
+
+Built with Three.js and Meshy AI 3D models. This is a refreshed standalone edition; the original Meshy Z-Axis Awards entry remains untouched.

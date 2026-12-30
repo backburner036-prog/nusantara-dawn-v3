@@ -1,5 +1,8 @@
 # Nusantara Dawn — Interactive 3D Diorama
 
+**Docs:** [FAQ](FAQ.md) · [AGENTS.md](AGENTS.md) · [CHANGELOG](CHANGELOG.md)
+
+
 Walk inside a dawn-lit 3D diorama of Indonesia's guardians: Garuda, Borobudur & gamelan, wayang kulit, and the keris.
 
 - Drag to orbit, scroll to zoom, click a guardian for its story

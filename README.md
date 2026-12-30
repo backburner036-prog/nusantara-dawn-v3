@@ -15,3 +15,5 @@ Built with Three.js and Meshy AI 3D models. This is a refreshed standalone editi
 Docs: [Architecture](docs/ARCHITECTURE.md) · [FAQ](FAQ.md) · [AGENTS.md](AGENTS.md) · [CHANGELOG](CHANGELOG.md)
 
 **Docs:** [Development guide](docs/DEVELOPMENT.md)
+
+**Docs:** [Troubleshooting](docs/TROUBLESHOOTING.md)
